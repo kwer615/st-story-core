@@ -1,0 +1,59 @@
+import fs from 'node:fs';
+import { resolve, join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { defaultTemplate } from '../lib/card-template.js';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+if (!process.argv[2]) throw Error('请指定一个新目录');
+const dest = resolve(process.argv[2]);
+const front = 'public/scripts/extensions/third-party/st-story-core',
+    back = 'plugins/st-story-core';
+const json = (f) => JSON.parse(fs.readFileSync(join(root, f), 'utf8'));
+const { name, type, version } = json('package.json');
+assert.equal(version, json('manifest.json').version);
+for (const [file, base] of [
+    ['templates/四时长卷 3.2.json', 'douluo'],
+    ['templates/通用.json', 'generic'],
+])
+    assert.deepEqual(json(file), defaultTemplate(base));
+fs.mkdirSync(dest);
+function copy(file, base = '') {
+    const path = join(root, file),
+        to = join(dest, base, file);
+    if (!fs.lstatSync(path).isFile()) throw Error('不是常规文件 ' + file);
+    fs.mkdirSync(dirname(to), { recursive: true });
+    fs.copyFileSync(path, to, fs.constants.COPYFILE_EXCL);
+}
+const lib = fs
+    .readdirSync(join(root, 'lib'))
+    .filter((f) => /^[a-z][a-z0-9-]*\.js$/u.test(f))
+    .map((f) => 'lib/' + f);
+for (const f of [
+    'index.js',
+    'style.css',
+    'manifest.json',
+    'capability-contract.json',
+    'package.json',
+    'assets/cat.png',
+    ...lib,
+])
+    copy(f, front);
+for (const file of [
+    'lib/schemes.js',
+    'lib/avatar-url.js',
+    'server/chapter-ranges.json',
+    'server/index.mjs',
+    'server/novel-worker.mjs',
+    'server/novels.mjs',
+    'server/retrieval.mjs',
+    'server/store.mjs',
+])
+    copy(file, back);
+fs.writeFileSync(
+    join(dest, back, 'package.json'),
+    JSON.stringify({ name, type, version, private: true, main: 'server/index.mjs' }, null, 2) + '\n',
+    { flag: 'wx' }
+);
+for (const f of ['README.md', 'templates/四时长卷 3.2.json', 'templates/通用.json']) copy(f);
+console.log('安装包目录已生成', dest);

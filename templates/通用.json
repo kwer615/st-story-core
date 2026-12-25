@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "base": "generic",
+  "name": "通用",
+  "fields": [],
+  "prompts": {
+    "recall": "",
+    "memory": "",
+    "delta": "",
+    "world": ""
+  }
+}

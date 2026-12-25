@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "minimum": {
+    "sillytavern": "1.18.0",
+    "tavernHelper": null
+  },
+  "requirements": [
+    {
+      "id": "st-symbol-0",
+      "owner": "sillytavern",
+      "symbol": "SillyTavern.getContext",
+      "required": true,
+      "fallback": null
+    },
+    {
+      "id": "st-symbol-1",
+      "owner": "sillytavern",
+      "symbol": "eventSource",
+      "required": true,
+      "fallback": null
+    },
+    {
+      "id": "st-symbol-2",
+      "owner": "sillytavern",
+      "symbol": "eventTypes.MESSAGE_RECEIVED",
+      "required": true,
+      "fallback": null
+    },
+    {
+      "id": "st-symbol-3",
+      "owner": "sillytavern",
+      "symbol": "eventTypes.CHAT_CHANGED",
+      "required": true,
+      "fallback": null
+    },
+    {
+      "id": "st-symbol-4",
+      "owner": "sillytavern",
+      "symbol": "getRequestHeaders",
+      "required": true,
+      "fallback": null
+    },
+    {
+      "id": "st-symbol-5",
+      "owner": "sillytavern",
+      "symbol": "setExtensionPrompt",
+      "required": true,
+      "fallback": null
+    },
+    {
+      "id": "st-symbol-6",
+      "owner": "sillytavern",
+      "symbol": "extensionSettings",
+      "required": true,
+      "fallback": null
+    },
+    {
+      "id": "st-symbol-7",
+      "owner": "sillytavern",
+      "symbol": "saveSettingsDebounced",
+      "required": true,
+      "fallback": null
+    },
+    {
+      "id": "st-symbol-8",
+      "owner": "sillytavern",
+      "symbol": "loadWorldInfo",
+      "required": true,
+      "fallback": null
+    },
+    {
+      "id": "st-symbol-9",
+      "owner": "sillytavern",
+      "symbol": "getWorldInfoNames",
+      "required": true,
+      "fallback": null
+    },
+    {
+      "id": "st-symbol-10",
+      "owner": "sillytavern",
+      "symbol": "streamingProcessor.generator.finishReason",
+      "required": false,
+      "fallback": "宿主未提供流式终止原因时，沿用 MESSAGE_RECEIVED 和停止事件，无法判断连接提前关闭。"
+    }
+  ]
+}

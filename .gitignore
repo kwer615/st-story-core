@@ -1,0 +1,9 @@
+node_modules/
+*.sqlite*
+.env*
+*.log
+*.db*
+*.zip
+*.local.*
+assets/portraits.local/
+assets/portraits.json

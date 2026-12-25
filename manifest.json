@@ -1,0 +1,16 @@
+{
+  "display_name": "k喵 · 书页之间",
+  "author": "kwer615",
+  "js": "index.js",
+  "loading_order": 83,
+  "version": "1.0.0",
+  "homePage": "https://github.com/kwer615/st-story-core",
+  "minimum_client_version": "1.18.0",
+  "auto_update": false,
+  "generate_interceptor": "stStoryCoreRecall",
+  "hooks": {
+    "activate": "activate",
+    "disable": "clean",
+    "clean": "clean"
+  }
+}
