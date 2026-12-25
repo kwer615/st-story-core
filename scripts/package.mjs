@@ -12,11 +12,7 @@ const front = 'public/scripts/extensions/third-party/st-story-core',
 const json = (f) => JSON.parse(fs.readFileSync(join(root, f), 'utf8'));
 const { name, type, version } = json('package.json');
 assert.equal(version, json('manifest.json').version);
-for (const [file, base] of [
-    ['templates/四时长卷 3.2.json', 'douluo'],
-    ['templates/通用.json', 'generic'],
-])
-    assert.deepEqual(json(file), defaultTemplate(base));
+assert.deepEqual(json('templates/通用.json'), defaultTemplate('generic'));
 fs.mkdirSync(dest);
 function copy(file, base = '') {
     const path = join(root, file),
@@ -55,5 +51,5 @@ fs.writeFileSync(
     JSON.stringify({ name, type, version, private: true, main: 'server/index.mjs' }, null, 2) + '\n',
     { flag: 'wx' }
 );
-for (const f of ['README.md', 'templates/四时长卷 3.2.json', 'templates/通用.json']) copy(f);
+for (const f of ['README.md', 'templates/通用.json']) copy(f);
 console.log('安装包目录已生成', dest);

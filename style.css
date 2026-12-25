@@ -918,14 +918,13 @@ dialog[data-layout=compact] .plot-body { font-size: 13.5px; }
 .tpl-top b { min-width: 0; flex: 1; overflow-wrap: anywhere; padding-left: 11px; border-inline-start: 3px solid var(--accent); }
 .tpl-top button, .tpl-line button { flex: none; min-height: 38px; }
 .tpl-layout, .tpl-row { display: grid; gap: 12px; align-items: end; }
-.tpl-layout { grid-template-columns: minmax(0,3fr) minmax(0,2fr) auto; margin: 14px 0 20px; }
+.tpl-layout { grid-template-columns: minmax(0,1fr); margin: 14px 0 20px; }
 .tpl-line { margin-top: 14px; min-height: 48px; justify-content: space-between; border-bottom: 1px solid var(--border-strong); }
 .tpl-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr) 38px; padding-block: 14px; border-bottom: 1px solid var(--border); }
 .tpl-row[hidden] { display:none; }
 .tpl-description { grid-column:1/-1; }
 .tpl-description textarea { resize: vertical; line-height: 1.55; }
 .tpl-drop { grid-area: 1/4; }
-.tpl-layout button { min-height: 38px; }
 .tpl-line select { width: auto; max-width: 60%; margin: 4px 0; }
 main:has(.tpl:not([hidden])) { padding-bottom: 0 !important; scroll-padding-bottom: 92px; }
 .tpl .settings-submit { position: sticky; bottom: 0; z-index: 2; background: var(--surface); padding: 10px 0 max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
@@ -947,8 +946,7 @@ main:has(.tpl:not([hidden])) { padding-bottom: 0 !important; scroll-padding-bott
     .tpl-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 36px; gap: 8px; }
     .tpl-row label:nth-child(3) { grid-area: 2 / 1 / 3 / -1; }
     .tpl-drop { grid-area: 1 / 3; }
-    .tpl-layout { grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin-bottom: 8px; }
-    .tpl-layout label:first-child { grid-column: 1/-1; }
+    .tpl-layout { margin-bottom: 8px; }
     .tpl .actions { flex-wrap: wrap; }
 }
 

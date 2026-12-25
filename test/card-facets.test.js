@@ -42,7 +42,13 @@ test('模板按卡隔离，聊天遗留变量不接管另一张卡，专属模�
     assert.equal(cardTemplate(ctx, cfg).base, 'generic');
     const special = cardTemplate({ ...ctx, characterId: 1 }, cfg);
     assert.equal(special.base, 'douluo');
-    for (const key of ['player', 'people', 'items', 'world']) assert.ok(special.fields.some((f) => f.target === key));
+    assert.deepEqual(special.fields, []);
+    assert.ok(Object.values(special.prompts).every((s) => s === ''));
+    const personal = { ...template, base: special.base, name: '独立样板' };
+    const second = { ...ctx, characterId: 1 };
+    saveTemplate(second, cfg, 'b.png', personal);
+    assert.deepEqual(cardTemplate(second, cfg), personal);
+    saveTemplate(second, cfg, 'b.png', null);
     const roundtrip = parseTemplate(JSON.parse(JSON.stringify(special)));
     assert.deepEqual(special, roundtrip);
     saveTemplate(ctx, cfg, 'a.png', template);
