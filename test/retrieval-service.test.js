@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {retrieve,reserve} from '../server/retrieval.mjs';
 import {openStore} from '../server/store.mjs';
+import {createRunLog,safeLogText} from '../lib/run-log.js';
+import {searchClient} from '../lib/retrieval.js';
 const docs=Array.from({length:36},(_,i)=>({id:'E'+i+'-0',text:'旧事'+i}));
 const options={scope:'a'.repeat(64),key:'test-key',query:'远方约定',vector:true,documents:docs};
 function fixture(t){
@@ -19,6 +21,56 @@ function fixture(t){
     }
     return {calls,run:(changes={},call=api,signal)=>retrieve(store,{...options,...changes},signal,call)};
 }
+test('向量和重排分别记录失败原因，复制诊断不带接口原文',async t=>{
+    const {run}=fixture(t);
+    const res=await run({rerank:true},async route=>{
+        if(route==='embeddings')throw Object.assign(Error('private'),{status:429});
+        throw new DOMException('private','TimeoutError');
+    });
+    assert.equal(res.stats.vectorError,'HTTP 429');
+    assert.equal(res.stats.rerankError,'超时');
+    const log=createRunLog();
+    log.add('retrieval','partial',res.stats);
+    log.add('novels','partial',{vectorError:'private',rerankError:'HTTP 502 private'});
+    const copied=safeLogText(log.list('异常'));
+    assert.match(copied,/向量 HTTP 429/);
+    assert.match(copied,/重排 超时/);
+    assert.doesNotMatch(copied,/private/);
+});
+test('三楼七十个候选分清事件与原句，追查重用向量，改一段只算一段',async t=>{
+    const {run,calls}=fixture(t);
+    const documents=structuredClone(docs.slice(0,7)).concat(Array.from({length:63},(_,i)=>({
+        id:'P'+(1+Math.floor(i/21))+'-1-'+(i%21)*150,text:'片段编号'+i,
+    })));
+    for(let start=0;start<70;start+=32)await run({documents:documents.slice(start,start+32),warm:true});
+    const client=searchClient(payload=>run(payload),()=>{});
+    const search=query=>client.find({vector:true,rerank:true},options.key,options.scope,query,
+        documents.map(d=>({row:{id:d.id,label:d.text}})),task=>task(new AbortController().signal,{}));
+    calls.length=0;
+    for(const query of ['旧事','进一步追查']){
+        const res=await search(query);
+        assert.match(res.report,/向量 70\/70（事件 7、原句 63，复用 70、新算 0）/);
+        assert.match(res.report,/重排 24 条/);
+        assert.equal(res.stats.vectorReused,70);
+        assert.equal(res.stats.vectorAdded,0);
+        assert.deepEqual(calls.at(-2)[1].input,[query]);
+        assert.equal(calls.at(-1)[1].documents.length,24);
+    }
+    assert.equal(calls.length,4);
+    documents[1].text='改过的段落';
+    assert.match((await search('更正')).report,/复用 69、新算 1/);
+    assert.deepEqual(calls.at(-2)[1].input,['更正','改过的段落']);
+    documents[2].text=documents[1].text;
+    const dup=await search('重复材料');
+    assert.match(dup.report,/复用 69、新算 0、同文 1/);
+    assert.deepEqual(calls.at(-2)[1].input,['重复材料']);
+});
+test('旧服务端没有缓存数字时不猜测开销',async()=>{
+    const client=searchClient(async()=>({stats:{indexed:1},report:'向量 1/1 · 重排 1 条',selected:[]}),()=>{});
+    const r=await client.find({vector:true},'test-key',options.scope,'地点',[{row:{id:'E1-1',label:'地点'}}],
+        task=>task(new AbortController().signal,{}));
+    assert.equal(r.report,'向量 1/1（事件 1） · 重排 1 条');
+});
 test('Cold start, batched warm-up, embedding reuse, edits, account scope and independent ranking',async t=>{
     const {calls,run}=fixture(t);
     const first=await run();

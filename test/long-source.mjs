@@ -8,6 +8,7 @@ import { join } from 'node:path';
 // Standalone offline integration test. The selector returns every P/U candidate,
 // so this measures delivery and privacy labels, not a model's judgement.
 const N = 1000;
+const followup = process.argv.includes('--followup');
 let slot = '';
 const chat = [{ mes: '序幕。' }];
 const ctx = {
@@ -24,12 +25,16 @@ const ctx = {
     chat,
 };
 const user = '我心想，风筝线轴里藏着一封写给罗珊的信。';
-const old = '梅安把铁盒放回抽屉，盒底刻着“远行无恙”，最右边一个字缺了半笔。';
-const now = '她望着那些快被忘掉的纪念物，伸手在暗处摸索。';
-chat.push({ is_user: true, mes: user }, { mes: old });
+const old = followup
+    ? '交给程音的信筒内有两张黄纸，右下角印着一只黑猫。'
+    : '梅安把铁盒放回抽屉，盒底刻着“远行无恙”，最右边一个字缺了半笔。';
+const now = followup ? '程音在我对面坐下。' : '她望着那些快被忘掉的纪念物，伸手在暗处摸索。';
+const question = followup ? '我问她信筒里有什么？' : '我点头。';
+const padded = s => ('风从船头吹过。'.repeat(260) + s + '河岸上有一座塔。'.repeat(380)).slice(0, 4200);
+chat.push({ is_user: true, mes: followup ? '我在一旁等着。' : user }, { mes: followup ? padded(old) : old });
 const places = ['渡口', '火车站', '市集', '杂货铺', '旅社', '北山', '空地', '书馆', '南塔', '车库', '船厂'];
 for (let i = 0; i < N; i++) {
-    let mes = '';
+    let mes = followup ? (i % 2 ? '程音给大家带路。' : '窗台上多了一个信筒。') : '';
     for (let j = 0; mes.length < 4200; j++)
         mes +=
             '第' +
@@ -47,8 +52,8 @@ const name = join(tmpdir(), 'st-story-mira-' + process.pid + '-' + Date.now() + 
 let db = openStore(name);
 for (const t of turns.slice(1)) {
     const raw = { events: [] };
-    if (t.floor === 2) raw.playerNotes = [{ kind: '心想', quote: user }];
-    if (t.floor === chat.length - 1)
+    if (!followup && t.floor === 2) raw.playerNotes = [{ kind: '心想', quote: user }];
+    if (!followup && t.floor === chat.length - 1)
         raw.lookback = ['风筝线轴 口信', '铁盒 刻痕'].map((search) => ({ part: 1, quote: now, search }));
     db.write({
         ...t,
@@ -60,6 +65,7 @@ for (const t of turns.slice(1)) {
 db.close();
 db = openStore(name);
 assert(db.read(scope).every((row) => row.memory.events.length === 0));
+if (followup) assert(db.read(scope).every(row => !row.memory.lookback?.length && !row.memory.signals?.length));
 globalThis.fetch = async (url, opt) => {
     const q = JSON.parse(opt.body);
     if (url.endsWith('/read')) return Response.json(db.read(q.scope));
@@ -82,8 +88,9 @@ try {
     engine.config.activeScope = engine.current();
     engine.config.historyTurns = 5;
     engine.config.profiles.recall = { model: 'fixture', url: 'mock://fixture' };
-    chat.push({ is_user: true, mes: '我点头。' });
+    chat.push({ is_user: true, mes: question });
     const context = chat.slice();
+    const start = performance.now();
     await engine.before(context, 131072, null, 'normal');
     const request = {
         chat: [
@@ -94,6 +101,8 @@ try {
     engine.capture(request);
     const sent = request.chat.map((m) => m.content).join('\n');
     const report = {
+        mode: followup ? 'split across turns, no hints' : 'verified lookback',
+        elapsedMs: Math.round(performance.now() - start),
         intervening: N,
         perAI: 4200,
         events: 0,
@@ -107,9 +116,12 @@ try {
     };
     console.log(report);
     assert(context.length <= 11);
-    assert(
-        report.private && report.literal && report.noGuess && report.scope && !report.errors && calls.length === 1
-    );
+    assert(report.literal && report.noGuess && !report.errors && calls.length === 1);
+    if (!followup) assert(report.private && report.scope);
+    else {
+        assert.equal(sent.split(old).length, 2);
+        assert(!sent.includes('程音给大家带路。') && !sent.includes('窗台上多了一个信筒。'));
+    }
 } finally {
     engine.reset();
     db.close();

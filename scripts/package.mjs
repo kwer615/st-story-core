@@ -3,6 +3,7 @@ import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { defaultTemplate } from '../lib/card-template.js';
+import {clientVersion} from '../lib/diagnostics.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 if (!process.argv[2]) throw Error('请指定一个新目录');
@@ -12,6 +13,7 @@ const front = 'public/scripts/extensions/third-party/st-story-core',
 const json = (f) => JSON.parse(fs.readFileSync(join(root, f), 'utf8'));
 const { name, type, version } = json('package.json');
 assert.equal(version, json('manifest.json').version);
+assert.equal(version, clientVersion);
 assert.deepEqual(json('templates/通用.json'), defaultTemplate('generic'));
 fs.mkdirSync(dest);
 function copy(file, base = '') {
@@ -55,6 +57,12 @@ for (const f of [
 for (const file of [
     'lib/schemes.js',
     'lib/story-store.js',
+    'lib/archive-format.js',
+    'lib/archive-service.js',
+    'server/archive.mjs',
+    'server/archive-worker.mjs',
+    'vendor/sha256/sha256.js',
+    'vendor/sha256/LICENSE.txt',
     'lib/novel-store.js',
     'lib/novel-query.js',
     'lib/provider-service.js',

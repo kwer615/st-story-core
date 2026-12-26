@@ -3,7 +3,7 @@
   "author": "kwer615",
   "js": "index.js",
   "loading_order": 83,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "homePage": "https://github.com/kwer615/Interleaf",
   "minimum_client_version": "1.18.0",
   "auto_update": false,

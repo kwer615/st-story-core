@@ -61,6 +61,36 @@ test('旧档即便没有摘录也能找到玩家实际输入，当前输入、�
     assert.equal(write(row), '');
     assert.equal(find().length, 0);
 });
+test('跨轮追问能找到只写在玩家输入里的物品，记忆保留原来的知情范围', async () => {
+    const target = '信筒由程音保管，里面塞着两张黄纸。';
+    const question = '我问她信筒里有什么？';
+    for (const [kind, prefix, label] of [
+        ['心想', '我心想，', '仅玩家知晓'],
+        ['计划', '我打算让', '未确认发生，旁人不知'],
+        ['说话', '我对石桥说：', '听者 石桥'],
+    ]) {
+        const quote = prefix + target;
+        const { data, chat, archive, write } = await fixture(quote, [{ kind, quote, heardBy: ['石桥'] }], '程音在我对面坐下。');
+        const rows = archive.prior(data, chat, cues, question).filter(r => r.playerSource);
+        assert.equal(rows.length, 1);
+        assert.ok(write(rows[0]).includes(label));
+        assert.ok(write(rows[0]).includes(quote));
+        assert.ok(!archive.evidence(data, chat, () => true).rows.some(r => r.label.includes('黄纸')));
+        chat[1].is_hidden = true;
+        assert.equal(write(rows[0]), '');
+        await archive.sync(data, chat);
+        assert.deepEqual(archive.prior(data, chat, cues, question), []);
+    }
+});
+test('玩家联想不跨两句话、不串备注或场外说明、不挪用当前楼', async () => {
+    const query = '我问她信筒里有什么？';
+    for (const text of ['程音在码头等我。信筒已经寄出了。', '<OOC>程音拿着信筒。</OOC>', '程音坐在我身边。']) {
+        const { data, chat, archive } = await fixture(text, [], '程音在我对面坐下。');
+        chat[3].mes = '我把信筒交到程音手里。';
+        await archive.sync(data, chat);
+        assert.deepEqual(archive.prior(data, chat, cues, query), []);
+    }
+});
 test('写入沿用记忆通道，严格核对引文，受众不从同场名单推断', async () => {
     const { out } = await summarizeTurn(
         segments('天暗了。'),

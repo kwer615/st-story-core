@@ -1,4 +1,6 @@
 import {logPage,logText} from './lib/run-log.js';
+import {backupHtml,bindBackups} from './lib/backup-panel.js';
+import {copyReport,diagnosticText} from './lib/diagnostics.js';
 import {libraryPanel} from './lib/library-panel.js';
 import {bindCardTools} from './lib/card-module.js';
 import {replayPanel} from './lib/rebuild.js';
@@ -137,6 +139,7 @@ export function activate(){
     });
     bindCardTools(window,context,engine,ctl.signal);
     const replay=replayPanel(engine,pane,context,ctl.signal);
+    const prepareBackups=bindBackups(pane,engine,ctl.signal);
     bindSheets(root,engine,ctl.signal);
     const cfg=engine.config;
     let refreshPreview;
@@ -300,7 +303,7 @@ export function activate(){
             '<div class="actions settings-submit"><button class="action primary" type="submit">保存设置</button><output></output></div></form>';
         return '<div class="settings-stack"><div class="settings-group" data-assignments>'+assignmentsHtml(cfg)+'</div>'+
             '<div class="settings-group" data-schemes>'+schemesHtml(cfg,engine.schemeKeys)+'</div>'+
-            form('prefs',source)+form('appearance',appearance)+templatePanel(context(),engine)+'</div>';
+            form('prefs',source)+form('appearance',appearance)+templatePanel(context(),engine)+backupHtml(cfg)+'</div>';
     }
     function showSetting(){
         const buttons=[...pane.querySelectorAll('[data-sub]')];
@@ -311,6 +314,7 @@ export function activate(){
             panels[i].hidden=!selected;
         }
         prepareTemplate();
+        prepareBackups();
     }
     function switchSection(name){
         navigation.select(tab,name);
@@ -508,11 +512,9 @@ export function activate(){
             if(engine.enabled())void engine.recover();
         }
         if(a==='more'){count+=36;render();}
-        if(a==='copy-log'){
-            const text=logText(engine.log.list(currentSection()));
-            try{await navigator.clipboard.writeText(text);button.textContent='已复制';}
-            catch{button.textContent='复制失败';}
-            setTimeout(()=>{if(button.isConnected)button.textContent='复制当前列表';},1600);
+        if(a==='copy-log'||a==='copy-diagnostic'){
+            const text=a==='copy-log'?logText(engine.log.list(currentSection())):diagnosticText(engine);
+            await copyReport(button,text);
             return;
         }
         if(a==='clear-log'){

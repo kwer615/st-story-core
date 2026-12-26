@@ -31,7 +31,7 @@ test('One picker and one editor preserve the selected scheme and never print cre
     const cfg={};
     migrateLegacyProfiles(cfg);
     assert.match(assignmentsHtml(cfg),/新建方案/);
-    assert.deepEqual([...sectionNav(6).matchAll(/data-sub="([^"]+)"/g)].map(x=>x[1]),['模型分配','模型方案','资料来源','外观与快捷','卡片模板']);
+    assert.deepEqual([...sectionNav(6).matchAll(/data-sub="([^"]+)"/g)].map(x=>x[1]),['模型分配','模型方案','资料来源','外观与快捷','卡片模板','备份与恢复']);
     const a=makeScheme({...chat,secret:'private-value'}),keys={['scheme:'+a.id]:'private-value',delta:'old'};
     putScheme(cfg,a);
     cfg.assignments.delta=a.id;

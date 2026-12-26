@@ -1,3 +1,4 @@
+import {handleArchive,finishArchives} from './archive.mjs';
 import {listModels,preferences} from '../lib/provider-service.js';
 export {listModels};
 import path from 'node:path';
@@ -10,7 +11,7 @@ import { retrieve } from './retrieval.mjs';
 export const info={id:'st-story-core',name:'k喵 · 书页之间',description:'按酒馆账号分开保存剧情和记忆'};
 const stores=new Map(),novels=new Map();
 export function init(router){
-    for(const operation of ['read','write','modules','retrieve','library','secrets','avatars','models','novels','rebuild']){
+    for(const operation of ['read','write','modules','retrieve','library','secrets','avatars','models','novels','rebuild','backup']){
         router.post('/'+operation,async(req,res)=>{
             const root=req.user?.directories?.root;
             if(!root||!req.user?.profile?.handle)return res.sendStatus(401);
@@ -21,6 +22,7 @@ export function init(router){
                     stores.set(dir,openStore(path.join(dir,'story.sqlite')));
                 }
                 const store=stores.get(dir);
+                if(operation==='backup')return handleArchive(dir,req,res);
                 if(operation==='novels'||operation==='library'&&req.body?.items===undefined&&fs.existsSync(path.join(dir,'novels.sqlite'))){
                     if(!novels.has(dir))novels.set(dir,novelService(path.join(dir,'novels.sqlite')));
                     const service=novels.get(dir);
@@ -61,5 +63,5 @@ export function exit(){
     stores.clear();
     const stopped=[...novels.values()].map(s=>s.close());
     novels.clear();
-    return Promise.all(stopped);
+    return Promise.all([...stopped,finishArchives()]);
 }

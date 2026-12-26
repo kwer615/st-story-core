@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createEngine} from './support/card-script.js';
-import {lineage} from '../lib/ledger.js';
+import {lineage,describeStateParts} from '../lib/ledger.js';
 import {plotScene,projectPlot,directPlot} from '../lib/plot-window.js';
 import {worldRows} from '../lib/recall.js';
 import {locateStory} from '../lib/timeline.js';
@@ -9,6 +9,14 @@ import {calendarStamp,sceneTime,storyDays} from '../lib/story-days.js';
 import {nearbyPlot} from '../lib/plot-panel.js';
 
 const date=d=>'联邦历9年3月'+d+'日';
+test('状态向正文提供场景事实，历史定位码只留在存档供脚本校验',()=>{
+    const state=['时间','剧情编号'].map((field,i)=>({type:'场景',name:'场景',field,value:[date(14),'D3·099#2'][i]}));
+    const {fields,text}=describeStateParts(state);
+    assert.deepEqual(fields,['场景·时间 '+date(14)]);
+    assert.doesNotMatch(text,/099|剧情编号/);
+    assert.equal(state[1].value,'D3·099#2');
+    assert.match(describeStateParts([{...state[1],value:'支线'}]).text,/支线/);
+});
 const entry=(d,i)=>({
     world:'测试书',disable:true,constant:false,comment:'D3|剧情|00'+(i+1)+'|路标'+(i+1),
     content:'1. ('+date(d)+'·'+(i===0?'山村旧钟楼':'星光广场')+') '+(i===0?'钟楼的木门被重新漆过。':'第'+(i+1)+'段的正文字样。')

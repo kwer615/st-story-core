@@ -7,10 +7,12 @@ import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
 const {chromium} = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
-const root = resolve(process.argv[2] || fileURLToPath(new URL('../',import.meta.url)));
+const current = resolve(process.argv[2] || fileURLToPath(new URL('../',import.meta.url)));
+const prior = process.argv[3] && resolve(process.argv[3]);
 const browser = await chromium.launch({channel:'chrome',headless:true});
 try {
     for (const mode of ['default','images']) {
+        let root=prior||current;
         const ctx = await browser.newContext();
         const calls = [], network = [], errors = [];
         await ctx.route('**/*', route => {
@@ -75,6 +77,37 @@ try {
         console.log(mode, result);
         assert.deepEqual(result,{driver:mode==='default'?'opfs':'images',mode:'local',first:[],other:{avatars:[]},
             version:3,sheet:'replaced',original:'钟声',models:['local-model'],chapters:2,selected:['E2-0','E1-0'],indexed:2});
+        if(prior){
+            // Replace only the packaged JS. Same origin, browser profile and
+            // SQLite files, as when a player updates through the extensions menu.
+            await page.evaluate(()=>conn.close());
+            root=current;
+            await page.reload();
+            await attach(page);
+            const kept=await page.evaluate(async()=>{
+                const rows=await query('read',{scope});
+                const library=await query('library',{scope});
+                const {secrets}=await query('secrets',{action:'list'});
+                return [rows[0]?.version,rows[0]?.memory?.events[0].text,library?.books[0]?.chapters,!!secrets.scheme];
+            });
+            assert.deepEqual(kept,[3,'钟声',2,true]);
+            console.log('PASS',mode,'in-place package upgrade kept original storage');
+        }
+        const preview=await page.evaluate(async()=>{
+            const save=data=>query('backup',data);
+            const file=await save({action:'export'});
+            const {saved}=await save({action:'auto'});
+            const {unchanged,due}=await save({action:'auto'});
+            const {books}=await query('library',{scope});
+            await query('novels',{scope,action:'delete',era:'D3',rev:books[0].rev});
+            await query('library',{scope,rev:1,items:[]});
+            const inspection=await save({action:'inspect',file});
+            const changed=await save({action:'restore',file,expected:inspection.expected,incoming:inspection.meta.hash});
+            const {records}=await save({action:'list'});
+            const copy=await save({action:'inspect',id:saved.id});
+            return [file.size>1024,!!due&&!unchanged,changed.restored,inspection.meta.totals,inspection.totals,records.length,copy.same];
+        });
+        assert.deepEqual(preview,[true,true,true,[1,1,1,1,1,2],[1,1,1,1,0,0],2,true]);
         await page.reload();
         await attach(page);
         const next=await page.evaluate(async()=>{
@@ -106,11 +139,74 @@ try {
             catch(e){return e.status;}
         });
         assert.deepEqual((await Promise.all([compete(page),compete(tab)])).sort(),[4,409]);
+        await tab.close();
+        await checkContinuity(page, attach);
         assert.deepEqual(calls,[['/api/plugins/st-story-core/read',JSON.stringify({scope:'0'.repeat(64)})]]);
         assert.deepEqual(network.filter(x=>x[0].endsWith('models')).map(x=>x[1]),['Bearer dummy-token','Bearer dummy-token']);
         assert.deepEqual(network.filter(x=>x[0].endsWith('embeddings')).map(x=>x[2]),[3,1]);
         assert.deepEqual(errors,[]);
-        console.log('PASS',mode,'reload, all 10 operations, secret isolation, cache reuse, concurrent tabs');
+        console.log('PASS',mode,'backup, restore, reload, secret isolation, cache reuse, concurrent tabs');
         await ctx.close();
     }
 } finally {await browser.close();}
+
+// A new database connection must rebuild both kinds of source citations
+// and the chain of custody from the same branch, without event summaries.
+async function checkContinuity(page, attach) {
+    const chat = [
+        { mes: '序幕。' },
+        { is_user: true, mes: '我心想，程音保管的信筒外面有一个蓝点。' },
+        { mes: '程音收下信筒，其中有两张黄纸。我带着钥匙和怀表出门。' },
+        { is_user: true, mes: '去前台。' },
+        { mes: '寄存行李后，我只留下了钥匙。' },
+        { is_user: true, mes: '领一把新的。' },
+        { mes: '我交出旧钥匙，换了一把新钥匙。' },
+        { is_user: true, mes: '回到座位。' },
+        { mes: '程音在我对面坐下。' },
+    ];
+    await page.evaluate(async chat => {
+        const { lineage, project, segments, stateResult } = await import('/lib/ledger.js');
+        const { inventoryOf, inventoryBasis } = await import('/lib/inventory.js');
+        const flow = await lineage({ chat, chatId: 'continuity', name2: '湖畔' });
+        const rows = [];
+        for (const t of flow.turns.slice(1)) {
+            const data = project(rows, flow.path);
+            const lists = inventoryOf(data.state, '');
+            const basis = inventoryBasis(data, lists);
+            const quote = chat[t.floor].mes;
+            const change = t.floor === 4 ? [{ type: '主角', name: '主角', field: '状态', value: '寄存完毕', quote }] : [];
+            const inventory = {
+                2: [{ owner: '主角', add: ['钥匙', '怀表'], quote }],
+                4: [],
+                6: [{ owner: '主角', remove: [1], add: ['钥匙'], quote }],
+                8: [{ owner: '主角', remove: [2], basisFloor: 4, quote: chat[4].mes }],
+            }[t.floor];
+            const delta = stateResult({ changes: change, inventory }, segments(quote), lists, [], { ...data, inventoryBasis: basis });
+            const row = { ...t, version: 0, delta, memory: { events: [] } };
+            await query('write', row);
+            rows.push(row);
+        }
+        await conn.close();
+    }, chat);
+    await page.reload();
+    await attach(page);
+    const restored = await page.evaluate(async chat => {
+        const { lineage, project } = await import('/lib/ledger.js');
+        const { inventoryOf, inventoryBasis } = await import('/lib/inventory.js');
+        const { passageMemory } = await import('/lib/passage-memory.js');
+        const { cues } = await import('/lib/association.js');
+        const { materialize } = await import('/lib/recall.js');
+        const flow = await lineage({ chat, chatId: 'continuity', name2: '湖畔' });
+        const data = { ...flow, ...project(await query('read', { scope: flow.scope }), flow.path) };
+        const lists = inventoryOf(data.state, '');
+        const archive = passageMemory();
+        await archive.sync(data, chat);
+        const ask = '我问她信筒里装了什么？';
+        const rows = archive.prior(data, chat, cues, ask);
+        const text = materialize({ picks: rows.map(r => ({ id: r.id })) },
+            { byId: new Map(rows.map(r => [r.id, r])), events: [] }, chat, ask).join('\n');
+        return [data.active.length, data.events.length, lists.主角, inventoryBasis(data, lists).map(r => r.floor),
+            text.includes('两张黄纸'), text.includes('仅玩家知晓'), text.includes('蓝点')];
+    }, chat);
+    assert.deepEqual(restored, [4, 0, { 1: '钥匙' }, [6], true, true, true]);
+}
