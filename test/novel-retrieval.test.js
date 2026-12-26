@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createEngine} from '../lib/engine.js';
+import {createEngine} from './support/card-script.js';
 import {scopeName,lineage,liveScope} from '../lib/ledger.js';
 import {openNovels} from '../server/novels.mjs';
 import {openStore} from '../server/store.mjs';

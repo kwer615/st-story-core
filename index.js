@@ -1,5 +1,6 @@
+import {logPage,logText} from './lib/run-log.js';
 import {libraryPanel} from './lib/library-panel.js';
-import {plotPanel} from './lib/plot-panel.js';
+import {bindCardTools} from './lib/card-module.js';
 import {replayPanel} from './lib/rebuild.js';
 import {assignmentsHtml,schemesHtml,sourceHtml,bindModels} from './lib/model-settings.js';
 import {templatePanel,bindTemplate} from './lib/template-panel.js';
@@ -29,7 +30,8 @@ const pages=[
     ['本轮请求','M3 5h18v14H3ZM7 10l3 2-3 2M13 15h4'],
     ['后台任务','M5 5h14v15H5ZM9 3h6v4H9ZM9 14l2 2 4-5'],
     ['模型与设置','M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4'],
-    ['知识库','M4 4h12v5M4 4v16h12v-3M7 8h5M7 12h3M12 15l7-7 2 2-7 7-3 1z']
+    ['知识库','M4 4h12v5M4 4v16h12v-3M7 8h5M7 12h3M12 15l7-7 2 2-7 7-3 1z'],
+    ['日志','M5 3h14v18H5ZM9 8h6M9 12h6M9 16h3']
 ];
 const option=(v,selected,label)=>'<option value="'+html(v)+'" '+(v===selected?'selected':'')+'>'+html(label??v)+'</option>';
 const act=(id,text,primary=false)=>'<button class="action '+(primary?'primary':'')+'" data-act="'+id+'">'+text+'</button>';
@@ -64,21 +66,19 @@ export function activate(){
       '<span class="sprite title-sprite" aria-hidden="true"></span><strong class="title-brand">k喵 · 书页之间</strong>'+
       '<div id="current-card" class="card-identity" role="status" aria-live="polite" aria-atomic="true" data-kind="none"></div>'+
       '<span id="connection" role="status"></span>'+
-      '<div class="frame-actions"><button id="theme-toggle" type="button">'+
+      '<div class="frame-actions"><button id="master-power" role="switch" aria-label="书页之间总开关" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.6 5.8a8.4 8.4 0 1 0 10.8 0"/></svg></button><button id="theme-toggle" type="button">'+
       '<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A9 9 0 0 1 9.8 3.5a9 9 0 1 0 10.7 10.7Z"/></svg>'+
       '<svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>'+
       '<button id="frame-mode" type="button" aria-label="全屏显示" title="全屏显示" aria-pressed="false"><svg class="enter-full" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><svg class="exit-full" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="15" height="13" rx="2"/><path d="M9 6V4h11v12h-2"/></svg></button>'+
       '<button id="close" type="button" aria-label="关闭">×</button></div></header>'+
-      '<nav id="page-nav" aria-label="管理页" data-drawer-open="false">'+navHtml(pages,[0,1,2,3,7,4,5,6])+'</nav>'+
+      '<nav id="page-nav" aria-label="管理页" data-drawer-open="false">'+navHtml(pages,[0,1,2,3,7,4,5,8,6])+'</nav>'+
       '<main><div class="error" id="warning" role="alert"></div><section></section></main>'+
       '<div id="frame-resize" class="frame-resize" aria-hidden="true"></div></dialog>';
     $('link').href=new URL('./style.css',import.meta.url).href;
     document.body.append(host);
     const dialog=$('dialog'),pane=$('section'),nav=$('#page-nav'),navPanel=$('#nav-drawer'),navToggle=$('#nav-toggle'),navScrim=$('[data-nav-scrim]');
     let tab,draw,search='',count=36,drawerOpen=false;
-    const hasPlot=()=>engine.template().base==='douluo';
-    const currentSection=()=>tab===1&&navigation.section()==='剧情'&&!hasPlot()?'全部':navigation.section();
-    const inPlot=()=>tab===1&&currentSection()==='剧情';
+    const currentSection=()=>navigation.section();
     let lastState='',lastFloor;
     function currentContext(){try{return context();}catch{return null;}}
     function refreshCardIdentity(){updateCardIdentity($('#current-card'),$('#drawer-card'),getCardIdentity(currentContext()));}
@@ -133,9 +133,9 @@ export function activate(){
     const engine=createEngine(context,()=>{
         host.dataset.design=engine.tasks.some(t=>t.role==='modules'&&t.status==='运行中')?'running':'idle';
         draw?.();
-        if(dialog.open){indicators();if([0,2,4,5].includes(tab)||inPlot()||tab===1&&currentSection()==='重新总结')render();}
+        if(dialog.open){indicators();if([0,2,4,5,8].includes(tab)||tab===1&&currentSection()==='重新总结')render();}
     });
-    const plot=plotPanel(engine,pane,ctl.signal);
+    bindCardTools(window,context,engine,ctl.signal);
     const replay=replayPanel(engine,pane,context,ctl.signal);
     bindSheets(root,engine,ctl.signal);
     const cfg=engine.config;
@@ -173,7 +173,7 @@ export function activate(){
         const ctx=currentContext();
         const card=ctx?.characters?.[ctx?.characterId]?.name||ctx?.name2;
         return {card,cardKey:cardKey(ctx||{}),scope:engine.current(),avatars,revision:avatars.revision+'-'+portraitVersion,
-            era:engine.era(),base:engine.template().base,floor:engine.data.active.at(-1)?.floor??0};
+            era:engine.era(),spec:engine.template(),base:engine.template().base,floor:engine.data.active.at(-1)?.floor??0};
     };
     const refreshBubbles=mountBubbles(pictures,ctl.signal);
     const sheet=mountPersonDialog(root);
@@ -198,7 +198,7 @@ export function activate(){
         openPicture(target,button);
     },{capture:true,signal:ctl.signal});
     bindModels(pane,engine,ctl.signal,switchSection);
-    bindTemplate(pane,context,engine,ctl.signal,()=>{
+    const prepareTemplate=bindTemplate(pane,context,engine,ctl.signal,()=>{
         syncCard();
     });
     dialog.addEventListener('close',sheet.close);
@@ -219,17 +219,27 @@ export function activate(){
     refreshCardIdentity();
     function indicators(){
         const el=$('#connection'),d=engine.data;
-        const status=(d.connected?'存档已连接':'未连接')+' · '+(engine.enabled()?'已启用':'已暂停');
+        const on=cfg.masterEnabled!==false,power=$('#master-power');
+        power.setAttribute('aria-checked',String(on));
+        power.title=on?'关闭书页之间':'开启书页之间';
+        const status=on?(d.connected?'存档已连接':'未连接')+' · '+(engine.enabled()?'已启用':'已暂停'):'书页之间已关闭';
         el.textContent=status;el.title=status;
-        el.classList.toggle('ready',d.connected);
+        el.classList.toggle('ready',on&&d.connected);
         const drawerStatus=$('#drawer-connection');
         if(drawerStatus){
             drawerStatus.textContent=status;
             drawerStatus.title=status;
-            drawerStatus.dataset.ready=String(d.connected);
+            drawerStatus.dataset.ready=String(on&&d.connected);
         }
         $('#warning').textContent=d.error||d.held||'';
     }
+    $('#master-power').addEventListener('click',()=>{
+        engine.setMaster(cfg.masterEnabled===false);
+        refreshPreview?.();
+        indicators();
+        lastState='';
+        if(tab!==6&&tab!==7)render();
+    },{signal:ctl.signal});
     const renderedMemories=new WeakMap();
     const allEvents=()=>[...engine.data.events,...(engine.data.archived||[])].sort((a,b)=>a.floor-b.floor);
     function editView(e){
@@ -300,9 +310,9 @@ export function activate(){
             btn.setAttribute('aria-pressed',String(selected));
             panels[i].hidden=!selected;
         }
+        prepareTemplate();
     }
     function switchSection(name){
-        if(inPlot())plot.leave();
         navigation.select(tab,name);
         count=36;
         if(tab===6)showSetting();
@@ -317,30 +327,34 @@ export function activate(){
     }
     function render(){
         indicators();
-        if(inPlot()){void plot.open();return;}
         if(tab===1&&currentSection()==='重新总结'){
             if(pane.dataset.view!=='replay'){
                 pane.dataset.view='replay';
-                pane.innerHTML='<h2>记忆</h2>'+sectionNav(1,'重新总结',hasPlot());
+                pane.innerHTML='<h2>记忆</h2>'+sectionNav(1,'重新总结');
             }
             replay.open();return;
         }
         if(tab===7){pane.dataset.view='library';void library.open();return;}
         const d=engine.data,rows=Array.isArray(d.rows)?d.rows:[],active=new Set((Array.isArray(d.active)?d.active:[]).map(r=>r.id));
         let content='';
-        if(tab===0)content=overviewHtml({data:d,enabled:engine.enabled()});
+        if(tab===0)content=overviewHtml({data:d,enabled:engine.enabled(),master:cfg.masterEnabled!==false});
         if(tab===1)content='<div class="search-bar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input type="search" id="find" aria-label="搜索记忆" placeholder="人物、地点、事件、楼层" value="'+html(search)+'"></div><div id="result">'+eventsView()+'</div>';
         const section=currentSection();
-        if(tab===2)content=section==='自定义'?sheetPanel(engine.workshop,d):section==='世界动态'?worldPage(d.active,engine.era(),d.events,d.state):
-            section==='物品'?inventoryHtml(d.state):stateHtml(d.state,section,context().name1,engine.template().base);
+        if(tab===2){
+            const spec=engine.template();
+            content=section==='自定义'?sheetPanel(engine.workshop,d):section==='世界动态'?worldPage(d.active,engine.era(),d.events,d.state,spec):
+                section==='物品'?inventoryHtml(d.state,spec):stateHtml(d.state,section,context().name1,spec.version===2?spec:spec.base,d.active);
+        }
         if(tab===3)content=branchPage(rows,active,section,engine.enabled(),count);
         if(tab===4)content=section==='本轮注入'?
             info(d.preview||'暂无注入'):
-            '<div class="plain-block">'+html(d.capture||'等待酒馆组装')+'</div><p class="catalog-line wrap">'+html([d.catalog,d.indexing].filter(Boolean).join(' · '))+'</p>';
-        if(tab===5)content=taskPage(engine.tasks,{...labels,modules:'模块设计',retrieval:'记忆检索'},section);
+            '<div class="plain-block">'+html(d.capture||'等待酒馆组装')+'</div><p class="catalog-line wrap">'+html(d.catalog||'')+'</p>';
+        if(tab===5)content=taskPage(engine.tasks,{...labels,modules:'模块设计',retrieval:'记忆检索'},section)+
+            (section==='全部'&&d.indexing?info(d.indexing):'');
         if(tab===6)content=settings();
+        if(tab===8)content=logPage(engine.log.list(section));
 
-        const markup=(tab===0?'':'<h2>'+html(pages[tab][0])+'</h2>')+sectionNav(tab,section,hasPlot())+content;
+        const markup=(tab===0?'':'<h2>'+html(pages[tab][0])+'</h2>')+sectionNav(tab,section)+content;
         // A task update shouldn't collapse a profile or reset where the reader stopped.
         const view=JSON.stringify([tab,section]);
         const floor=d.active.at(-1)?.floor??0;
@@ -348,7 +362,7 @@ export function activate(){
         if(tab===2&&pane.dataset.view===view&&lastState===markup&&floor===lastFloor)return;
         lastState=tab===2?markup:'';
         lastFloor=floor;
-        if([1,2,3].includes(tab)&&pane.dataset.view===view){
+        if([1,2,3,8].includes(tab)&&pane.dataset.view===view){
             const tree=document.createElement('template');
             tree.innerHTML=markup;
             const folds=new Map([...pane.querySelectorAll('[data-fold]')].map(el=>[el.dataset.fold,el.open]));
@@ -369,7 +383,6 @@ export function activate(){
     }
     function page(i,{focusMain=false}={}){
         if(!Number.isInteger(i)||i<0||i>=pages.length)return;
-        if(pane.dataset.view==='plot')plot.leave();
         navigation.select(i);
         tab=navigation.tab;count=36;
         if(drawerOpen)setDrawer(false,{restoreFocus:false});
@@ -425,7 +438,7 @@ export function activate(){
             button.disabled=true;
             try{
                 await engine.editEvent(event,button.dataset.memory,values);
-                if(tab===1&&!inPlot())refreshEvents();
+                if(tab===1)refreshEvents();
             }catch(e){engine.fail(e);}
             finally{button.disabled=false;}
             return;
@@ -495,6 +508,20 @@ export function activate(){
             if(engine.enabled())void engine.recover();
         }
         if(a==='more'){count+=36;render();}
+        if(a==='copy-log'){
+            const text=logText(engine.log.list(currentSection()));
+            try{await navigator.clipboard.writeText(text);button.textContent='已复制';}
+            catch{button.textContent='复制失败';}
+            setTimeout(()=>{if(button.isConnected)button.textContent='复制当前列表';},1600);
+            return;
+        }
+        if(a==='clear-log'){
+            if(confirm('清空当前聊天的全部运行日志？不会删除记忆、聊天或存档。')){
+                engine.log.clear();
+                render();
+            }
+            return;
+        }
         if(a==='stop')engine.stop();
         if(a==='retry'){
             if(!engine.enabled())return engine.fail(Error('当前聊天未启用'));
@@ -549,7 +576,6 @@ export function activate(){
             }
             override(cfg.cardBooks??={},cardKey(context()),data.get('book'));
             cfg.historyTurns=Number(data.get('historyTurns'));
-            if(data.has('novelRadius'))cfg.novelRadius=Number(data.get('novelRadius'));
             syncCard();
             engine.saved();
             if(engine.ensureAutoEnable())void engine.recover();
@@ -565,7 +591,7 @@ export function activate(){
     let cardVersion='',connection=0;
     function syncCard(value){
         const era=engine.syncEra(value),book=engine.book();
-        const next=JSON.stringify([engine.current(),era,book,hasPlot(),cardKey(context())]);
+        const next=JSON.stringify([engine.current(),era,book,cardKey(context())]);
         const changed=cardVersion!==next;
         cardVersion=next;
         if(changed||value)portraitVersion++;
@@ -586,10 +612,6 @@ export function activate(){
                     source.replaceChildren(fresh.content);
                     return;
                 }
-                const radius=el=>el.querySelector('[name="novelRadius"]')?.closest('label');
-                const currentRadius=radius(source),nextRadius=radius(fresh.content);
-                if(currentRadius&&!nextRadius)currentRadius.remove();
-                if(!currentRadius&&nextRadius)source.querySelector('[name="historyTurns"]')?.closest('label')?.after(nextRadius);
                 for(const select of source.querySelectorAll('select[name="book"]')){
                     const field=fresh.content.querySelector('[name="'+select.name+'"]');
                     select.options[0].text=field.options[0].text;

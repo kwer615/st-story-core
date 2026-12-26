@@ -109,7 +109,7 @@ test('空世界书或无剧情角色卡不推断斗罗场景、时代、武魂�
     assert.equal(runtime.use().era(), '');
     assert.doesNotMatch(sectionNav(1, '剧情', false), /剧情/);
     assert.match(sectionNav(1, '剧情', false), /全部" aria-pressed="true"/);
-    assert.match(sectionNav(1, '剧情', true), /剧情" aria-pressed="true"/);
+    assert.doesNotMatch(sectionNav(1, '剧情', true), /剧情|原著库/);
 });
 test('普通世界书取本卡匹配的正文资料，保留条目的别名，排除空项和未提到的条目', () => {
     const ctx = make();

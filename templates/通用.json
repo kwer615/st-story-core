@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "base": "generic",
   "name": "通用",
   "fields": [],
@@ -8,5 +8,405 @@
     "memory": "",
     "delta": "",
     "world": ""
-  }
+  },
+  "layout": [
+    {
+      "target": "scene",
+      "group": "场景",
+      "name": "时间",
+      "description": ""
+    },
+    {
+      "target": "scene",
+      "group": "场景",
+      "name": "地点",
+      "description": ""
+    },
+    {
+      "target": "scene",
+      "group": "场景",
+      "name": "天气",
+      "description": ""
+    },
+    {
+      "target": "scene",
+      "group": "场景",
+      "name": "阶段",
+      "description": ""
+    },
+    {
+      "target": "scene",
+      "group": "场景",
+      "name": "下一步",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "近况",
+      "name": "位置",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "近况",
+      "name": "状态",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "近况",
+      "name": "体魄",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "近况",
+      "name": "资金",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "近况",
+      "name": "目标",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "近况",
+      "name": "近身状态",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "近况",
+      "name": "备注",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "能力与装备",
+      "name": "等级",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "能力与装备",
+      "name": "称号",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "能力与装备",
+      "name": "能力",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "能力与装备",
+      "name": "领域",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "能力与装备",
+      "name": "器物",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "能力与装备",
+      "name": "装备",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "外貌与衣着",
+      "name": "外貌",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "外貌与衣着",
+      "name": "面容",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "外貌与衣着",
+      "name": "身材",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "外貌与衣着",
+      "name": "衣着",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "外貌与衣着",
+      "name": "鞋子",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "外貌与衣着",
+      "name": "袜履",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "外貌与衣着",
+      "name": "胸乳",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "外貌与衣着",
+      "name": "蜜穴",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "身份与经历",
+      "name": "身份",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "身份与经历",
+      "name": "性别",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "身份与经历",
+      "name": "年龄",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "身份与经历",
+      "name": "出身",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "身份与经历",
+      "name": "性格",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "身份与经历",
+      "name": "经历",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "身份与经历",
+      "name": "当前阶段",
+      "description": ""
+    },
+    {
+      "target": "player",
+      "group": "身份与经历",
+      "name": "成长",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "近况",
+      "name": "状态",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "近况",
+      "name": "位置",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "近况",
+      "name": "体魄",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "近况",
+      "name": "资金",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "近况",
+      "name": "关系",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "近况",
+      "name": "好感",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "近况",
+      "name": "目标",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "近况",
+      "name": "约定",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "近况",
+      "name": "近身状态",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "近况",
+      "name": "备注",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "身份",
+      "name": "身份",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "身份",
+      "name": "年龄",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "身份",
+      "name": "性别",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "身份",
+      "name": "称号",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "身份",
+      "name": "性格",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "身份",
+      "name": "出身",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "身份",
+      "name": "经历",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "身份",
+      "name": "当前阶段",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "身份",
+      "name": "成长",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "能力与装备",
+      "name": "等级",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "能力与装备",
+      "name": "能力",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "能力与装备",
+      "name": "领域",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "能力与装备",
+      "name": "器物",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "能力与装备",
+      "name": "装备",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "外貌与衣着",
+      "name": "面容",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "外貌与衣着",
+      "name": "身材",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "外貌与衣着",
+      "name": "衣着",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "外貌与衣着",
+      "name": "鞋子",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "外貌与衣着",
+      "name": "袜履",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "外貌与衣着",
+      "name": "胸乳",
+      "description": ""
+    },
+    {
+      "target": "people",
+      "group": "外貌与衣着",
+      "name": "蜜穴",
+      "description": ""
+    }
+  ],
+  "worldview": "",
+  "relations": "",
+  "inventory": "",
+  "items": {
+    "currency": [],
+    "keep": []
+  },
+  "links": []
 }

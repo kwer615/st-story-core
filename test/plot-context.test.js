@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEngine} from '../lib/engine.js';
+import {createEngine} from './support/card-script.js';
 import {request as modelRequest} from '../lib/models.js';
 import {readPassages} from '../lib/novels.js';
 import {lineage,liveScope} from '../lib/ledger.js';
@@ -436,7 +436,7 @@ test('导航记录按页面名称恢复，刷新后保留多个分页，失效�
     assert.equal(writes,2);
     page=pageMemory(pages,structuredClone(cfg),save);
     assert.equal(page.tab,2);assert.equal(page.section(),'人物');
-    page.select(1);assert.equal(page.section(),'剧情');
+    page.select(1);assert.equal(page.section(),'全部');
     page.select(6,'模型方案');assert.equal(page.section(),'模型方案');
     page.select(7);assert.equal(page.section(),'');
 });

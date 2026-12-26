@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cardRuntime } from '../lib/card-runtime.js';
+import { cardRuntime } from './support/card-script.js';
 import { candidates } from '../lib/recall.js';
 import { sourceContext } from '../lib/card-template.js';
 

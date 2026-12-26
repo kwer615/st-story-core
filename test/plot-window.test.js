@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEngine} from '../lib/engine.js';
+import {createEngine} from './support/card-script.js';
 import {lineage} from '../lib/ledger.js';
 import {plotScene,projectPlot,directPlot} from '../lib/plot-window.js';
 import {worldRows} from '../lib/recall.js';
@@ -109,7 +109,7 @@ test('An unrelated turn still receives its memory but no calendar or native plot
     const sent=request.chat.map(m=>m.content).join('\n');
     assert.match(sent,/临别赠礼存进随身行李/);
     assert.doesNotMatch(sent,/正文字样|附近原著剧情|原著片段/);
-    assert.match(run.engine.data.catalog,/本轮未关联当前剧情/);
+    assert.doesNotMatch(run.engine.data.catalog,/本轮未关联当前剧情|剧情未定位/);
 });
 
 test('Recall carries old memories and distant references alongside direct scenes, never replacing or duplicating them',async t=>{

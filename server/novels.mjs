@@ -1,10 +1,12 @@
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {Worker} from 'node:worker_threads';
 
-const ranges=JSON.parse(readFileSync(new URL('./chapter-ranges.json',import.meta.url),'utf8'));
-const sources=new Set(['D1','D2','D2·神界','D3','D4']);
+// Existing installations may still contain an index for pre-template cards.
+const legacy=new URL('./chapter-ranges.json',import.meta.url);
+const ranges=existsSync(legacy)?JSON.parse(readFileSync(legacy,'utf8')):{};
+const sources=new Set(Object.keys(ranges).map(key=>key.split(/·\d+·/u)[0]));
 // Plot headings are not chapter boundaries. Index both sides of uncovered
 // chapters, without ever crossing into a different volume. The same bounds
 // are used for looking up candidates and for expanding the selected text.
@@ -19,6 +21,13 @@ for(const volume of sources){
 }
 function requireInput(ok,message='原著参数无效'){
     if(!ok)throw new TypeError(message);
+}
+function chapterBounds(bounds,plot,title,scene){
+    if(bounds===undefined)return scene===true?sceneRanges.get(plot+'·'+title):ranges[plot+'·'+title];
+    requireInput(Array.isArray(bounds)&&bounds.length===2&&bounds.every(Number.isSafeInteger));
+    const [lo,hi]=bounds;
+    requireInput(lo>=0&&hi>=lo&&hi<=100000&&hi-lo<=512,'章节范围无效');
+    return bounds;
 }
 function chapterNumber(text){
     if(/^\d+$/.test(text))return Number(text);
@@ -148,9 +157,9 @@ export function openNovels(filename){
         if(action==='expand'){
             requireInput(Array.isArray(requests)&&requests.length<=15);
             const results=[];
-            for(const {plot,title,rev,seq,chapter,radius,scene} of requests){
+            for(const {plot,title,rev,seq,chapter,radius,scene,bounds} of requests){
                 requireInput(typeof plot==='string'&&typeof title==='string'&&[seq,chapter,radius].every(Number.isSafeInteger)&&radius>=0&&radius<=32);
-                const range=scene===true?sceneRanges.get(plot+'·'+title):ranges[plot+'·'+title];
+                const range=chapterBounds(bounds,plot,title,scene);
                 const era=plot.slice(0,plot.lastIndexOf('·'));
                 const book=available.find(b=>b.era===era);
                 if(!book||book.rev!==rev)throw Error('conflict');
@@ -164,9 +173,9 @@ export function openNovels(filename){
         if(action==='read'){
             requireInput(Array.isArray(requests)&&requests.length<=15);
             const results=[];
-            for(const {plot,title,anchor,query='',adjacent='',scene} of requests){
+            for(const {plot,title,anchor,query='',adjacent='',scene,bounds} of requests){
                 requireInput([plot,title,anchor,query,adjacent].every(s=>typeof s==='string'&&s.length<=4000));
-                const range=scene===true?sceneRanges.get(plot+'·'+title):ranges[plot+'·'+title];
+                const range=chapterBounds(bounds,plot,title,scene);
                 const volume=plot.slice(0,plot.lastIndexOf('·'));
                 const book=available.find(b=>b.era===volume);
                 if(!range||!book)continue;
@@ -188,7 +197,7 @@ export function openNovels(filename){
             }
             return {results};
         }
-        requireInput(sources.has(era)&&['import','delete'].includes(action));
+        requireInput(typeof era==='string'&&/^[\p{L}\p{N}_.·-]{1,64}$/u.test(era)&&['import','delete'].includes(action));
         const parsed=action==='import'?parseNovel(text):null;
         db.exec('BEGIN IMMEDIATE');
         try{

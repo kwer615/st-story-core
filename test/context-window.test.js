@@ -20,7 +20,7 @@ test('仅缩短发给正文的副本，默认保留六轮和本轮，0 和原数
     assert.deepEqual(live,original);
     const form=sourceHtml({name2:'卡',getWorldInfoNames:()=>[]},{config:{historyTurns:0,novelRadius:8}});
     assert.match(form,/name="historyTurns"[^>]*value="0"/);
-    assert.match(form,/name="novelRadius"[\s\S]*value="8" selected/);
+    assert.doesNotMatch(form,/name="novelRadius"|原著展开/);
 });
 
 test('相邻玩家追加、群聊与续写不拆轮，旧工具记录跟随旧轮隐藏，保留独立注入',()=>{

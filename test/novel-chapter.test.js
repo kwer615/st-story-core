@@ -28,12 +28,12 @@ async function run(t,lines,{skip=false,revise=false}={}){
     assert.doesNotMatch(output.plots[0].text,/上一章的比赛|下一章的港口|相邻剧情/);
     return output;
 }
-test('整章可选，保留三个节选档位',()=>{
+test('资料来源不再含本卡原著设置，保留原档阅读范围供脚本使用',()=>{
     assert.equal(contextWindow().novelRadius,0);
     for(const value of [0,1,4,8]){
         const html=sourceHtml({name2:'卡',getWorldInfoNames:()=>[]},{config:{novelRadius:value}});
-        assert.ok(html.includes('value="'+value+'" selected'));
-        assert.match(html,/整章 · 当前剧情所在章/);
+        assert.equal(contextWindow({novelRadius:value}).novelRadius,value);
+        assert.doesNotMatch(html,/原著展开范围|novelRadius|当前剧情所在章/);
     }
 });
 test('短命中取整章，下一场和当前场景同章只组装一次，重复原句仍保留',async t=>{

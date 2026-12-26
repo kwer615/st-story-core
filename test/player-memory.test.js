@@ -241,7 +241,7 @@ test('记忆与召回两条模型指令分开，通用卡和斗罗卡都能识�
             const { instruction } = await import('../lib/memory-prompts.js');
             const prompt = instruction(role, base === 'douluo');
             assert.match(prompt, role === 'memory' ? /playerNotes/ : /U .*玩家/);
-            assert.equal(prompt.includes('剧情章节'), role === 'recall' && base === 'douluo');
+            assert.doesNotMatch(prompt, /剧情章节|选剧情|剧情节点/);
         }
 });
 

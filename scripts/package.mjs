@@ -21,9 +21,22 @@ function copy(file, base = '') {
     fs.mkdirSync(dirname(to), { recursive: true });
     fs.copyFileSync(path, to, fs.constants.COPYFILE_EXCL);
 }
+// Only ship the live module graph. Reference readers and their scene data
+// are compiled into the owning character, never installed by this package.
+const reachable = new Set();
+function walk(file) {
+    if (reachable.has(file)) return;
+    reachable.add(file);
+    const text = fs.readFileSync(join(root,file),'utf8');
+    for(const [,name] of text.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)['"](\.\/(?:lib\/)?[a-z][a-z0-9-]*\.js)['"]/gu)) {
+        const child = join(dirname(file),name).replaceAll('\\','/');
+        if(child.startsWith('lib/')) walk(child);
+    }
+}
+walk('index.js');
 const lib = fs
     .readdirSync(join(root, 'lib'))
-    .filter((f) => /^[a-z][a-z0-9-]*\.js$/u.test(f))
+    .filter((f) => reachable.has('lib/'+f))
     .map((f) => 'lib/' + f);
 for (const f of [
     'index.js',
@@ -38,7 +51,6 @@ for (const f of [
 for (const file of [
     'lib/schemes.js',
     'lib/avatar-url.js',
-    'server/chapter-ranges.json',
     'server/index.mjs',
     'server/novel-worker.mjs',
     'server/novels.mjs',

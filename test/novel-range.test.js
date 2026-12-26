@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {openStore} from '../server/store.mjs';
 import {novelService,parseNovel} from '../server/novels.mjs';
-import {createEngine} from '../lib/engine.js';
+import {createEngine} from './support/card-script.js';
 import {decodeBook} from '../lib/novels.js';
 import {lineage} from '../lib/ledger.js';
 import {combineState,eligible,replyFloors,replyRange,createReplay} from '../lib/rebuild.js';

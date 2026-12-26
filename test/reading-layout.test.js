@@ -16,5 +16,6 @@ test('记忆维护与事件筛选分开，手机只缩短显示文字，旧的�
     assert.match(html, /class="section-tool".*data-sub="重新总结"/);
     assert.match(html, /data-sub="计划与约定" aria-pressed="true"/);
     assert.ok(!html.includes('剧情'));
-    assert.match(sectionNav(1, '剧情', true), /data-sub="剧情" aria-pressed="true"/);
+    assert.doesNotMatch(sectionNav(1, '剧情', true), /剧情|原著库/);
+    assert.match(sectionNav(1, '剧情', true), /data-sub="全部" aria-pressed="true"/);
 });

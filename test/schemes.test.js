@@ -173,7 +173,7 @@ test('Separate retrieval URLs, models, keys, cache identities and warm-up flow t
     const docs=Array.from({length:9},(_,i)=>({row:{id:'E'+i+'-0',label:'记录'+i}}));
     const run=()=>client.find(c,'','a'.repeat(64),'问题',docs,f=>f(new AbortController().signal,{}));
     await run();
-    assert.match(await done.promise,/已补建/);
+    assert.match(await done.promise,/记忆向量索引 · 已处理 \d+ \/ \d+ 条/);
     assert.deepEqual(calls,[
         ['https://vector.example/v1/embeddings','vector','Bearer v-key',8],
         ['https://rerank.example/v1/rerank','rerank','Bearer r-key',undefined],
