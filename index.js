@@ -222,7 +222,7 @@ export function activate(){
         const on=cfg.masterEnabled!==false,power=$('#master-power');
         power.setAttribute('aria-checked',String(on));
         power.title=on?'关闭书页之间':'开启书页之间';
-        const status=on?(d.connected?'存档已连接':'未连接')+' · '+(engine.enabled()?'已启用':'已暂停'):'书页之间已关闭';
+        const status=on?(d.connected?(cfg.storageMode==='local'?'本机 SQLite':'存档已连接'):'未连接')+' · '+(engine.enabled()?'已启用':'已暂停'):'书页之间已关闭';
         el.textContent=status;el.title=status;
         el.classList.toggle('ready',on&&d.connected);
         const drawerStatus=$('#drawer-connection');
@@ -498,7 +498,7 @@ export function activate(){
         const a=button.dataset.act;
         if(a==='toggle'){
             if(!engine.enabled()){
-                if(!engine.current()||!engine.data.connected)return engine.fail(Error('请打开聊天并连接 SQLite 服务'));
+                if(!engine.current()||!engine.data.connected)return engine.fail(Error('请先打开聊天，等待存档连接'));
                 if(!engine.configured())return page(6);
             }
             engine.cancel();
@@ -559,6 +559,25 @@ export function activate(){
     root.addEventListener('error',e=>{
         if(e.target?.tagName==='IMG'&&e.target.closest?.('.card-identity-avatar'))e.target.hidden=true;
     },true);
+    root.addEventListener('click',async e=>{
+        const button=e.target.closest?.('[data-detect-storage]');
+        if(!button||button.disabled)return;
+        const output=button.closest('form').querySelector('output');
+        button.disabled=true;
+        try{
+            const next=await engine.detectStorage();
+            if(next===cfg.storageMode){
+                output.textContent=next==='server'?'酒馆存档已连接':'未安装服务端，继续用本机 SQLite';
+                return;
+            }
+            const target=next==='server'?'酒馆服务端':'本机 SQLite';
+            if(!confirm('下次刷新后切换到'+target+'？两边存档和密钥独立，原数据会保留。'))return;
+            cfg.storageMode=next;
+            engine.saved();
+            output.textContent='已保存，当前任务结束后刷新页面即可切换';
+        }catch(error){output.textContent=error.message;}
+        finally{button.disabled=false;}
+    });
     root.addEventListener('submit',e=>{
         const form=e.target;
         if(!['prefs','appearance'].includes(form.id))return;
@@ -676,7 +695,7 @@ export function activate(){
     teardown=()=>{
         frame.destroy();
         draw.reset?.();
-        engine.reset();ctl.abort();host.remove();
+        engine.reset();engine.closeStorage();ctl.abort();host.remove();
         if(globalThis.stStoryCoreRecall===engine.before){
             delete globalThis.stStoryCoreRecall;
             scopeChanged();

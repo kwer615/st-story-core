@@ -34,6 +34,7 @@ function walk(file) {
     }
 }
 walk('index.js');
+walk('lib/local-worker.js');
 const lib = fs
     .readdirSync(join(root, 'lib'))
     .filter((f) => reachable.has('lib/'+f))
@@ -45,11 +46,20 @@ for (const f of [
     'capability-contract.json',
     'package.json',
     'assets/cat.png',
+    'vendor/sha256/sha256.js',
+    'vendor/sha256/LICENSE.txt',
+    ...['sqlite3.js','sqlite3.wasm','sqlite3-opfs-async-proxy.js','LICENSE.md','ORIGIN.md'].map(f=>'vendor/sqlite/'+f),
     ...lib,
 ])
     copy(f, front);
 for (const file of [
     'lib/schemes.js',
+    'lib/story-store.js',
+    'lib/novel-store.js',
+    'lib/novel-query.js',
+    'lib/provider-service.js',
+    'lib/rank-service.js',
+    'lib/id.js',
     'lib/avatar-url.js',
     'server/index.mjs',
     'server/novel-worker.mjs',

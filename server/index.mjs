@@ -1,4 +1,5 @@
-import {endpointUrl} from '../lib/schemes.js';
+import {listModels,preferences} from '../lib/provider-service.js';
+export {listModels};
 import path from 'node:path';
 import fs from 'node:fs';
 import { openStore } from './store.mjs';
@@ -8,35 +9,6 @@ import { retrieve } from './retrieval.mjs';
 
 export const info={id:'st-story-core',name:'k喵 · 书页之间',description:'按酒馆账号分开保存剧情和记忆'};
 const stores=new Map(),novels=new Map();
-export async function listModels(store,{url,key,schemeId},signal){
-    const target=endpointUrl(url,'models');
-    const saved=schemeId&&!key?store.getSecrets():{};
-    const token=key||(Object.hasOwn(saved,schemeId)?saved[schemeId]:'');
-    const response=await fetch(target,{method:'GET',redirect:'error',
-        signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),
-        headers:token?{Authorization:'Bearer '+token}:{}});
-    if(!response.ok)throw Object.assign(Error(),{upstream:response.status});
-    const body=await response.json();
-    const rows=Array.isArray(body)?body:body?.data??body?.models;
-    if(!Array.isArray(rows))throw new SyntaxError();
-    const names=rows.map(row=>typeof row==='string'?row:row?.id??row?.name??row?.model)
-        .filter(name=>typeof name==='string'&&name.trim()).map(name=>name.trim());
-    return {models:[...new Set(names)].sort()};
-}
-function preferences(store,op,{action,id,value,scope,scopes,name,url}){
-    if(op==='secrets'){
-        if(action==='list')return {secrets:store.getSecrets()};
-        if(action==='set')store.setSecret(id,value);
-        else if(action==='delete')store.deleteSecret(id);
-        else throw new TypeError();
-    }else{
-        if(action==='list')return {avatars:store.getAvatars(scopes)};
-        if(action==='set')store.setAvatar(scope,name,url);
-        else if(action==='delete')store.deleteAvatar(scope,name);
-        else throw new TypeError();
-    }
-    return {ok:true};
-}
 export function init(router){
     for(const operation of ['read','write','modules','retrieve','library','secrets','avatars','models','novels','rebuild']){
         router.post('/'+operation,async(req,res)=>{
